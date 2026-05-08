@@ -1,0 +1,305 @@
+```html
+<!DOCTYPE html>
+<html id="html-root" lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Neural Core AI</title>
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css"/>
+    
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;700;900&family=Inter:wght@400;700;900&display=swap');
+        
+        :root { 
+            --bg: #050505; 
+            --accent: #2563eb; 
+            --neon-blue: #3b82f6;
+        }
+
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; margin: 0; padding: 0; }
+        .font-ar { font-family: 'Cairo', sans-serif; }
+        .font-en { font-family: 'Inter', sans-serif; }
+
+        body { 
+            background: var(--bg); 
+            color: #e2e8f0; 
+            height: 100dvh; 
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+        }
+        
+        .app-container { 
+            width: 100%; height: 100%; max-width: 500px; 
+            background: var(--bg);
+            display: flex; flex-direction: column;
+            position: relative;
+        }
+
+        .ai-glow-box {
+            width: 80px; height: 80px;
+            background: #0a0a0a; border-radius: 24px;
+            display: flex; align-items: center; justify-content: center;
+            box-shadow: 0 0 20px rgba(0,0,0,1), inset 0 0 15px rgba(255,255,255,0.05);
+            border: 2px solid #1a1a1a;
+            transition: 0.5s;
+        }
+
+        .active-ring {
+            border-color: var(--neon-blue) !important;
+            box-shadow: 0 0 30px var(--neon-blue) !important;
+        }
+
+        .view { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+        .hidden { display: none !important; }
+
+        .grid-layout { 
+            display: grid; grid-template-columns: repeat(2, 1fr); 
+            gap: 12px; padding: 15px; overflow-y: auto;
+        }
+
+        .unit-card {
+            background: #0a0a0a; border: 1px solid #151515;
+            border-radius: 20px; padding: 25px 10px; transition: 0.3s;
+            text-align: center; cursor: pointer;
+        }
+        .unit-card:active { transform: scale(0.95); background: #111; }
+
+        #chat-scroller {
+            flex: 1; overflow-y: auto; padding: 20px;
+            display: flex; flex-direction: column; gap: 12px;
+        }
+
+        .bubble { 
+            max-width: 85%; padding: 14px 18px; 
+            border-radius: 20px; font-size: 14px; line-height: 1.6;
+            word-wrap: break-word;
+        }
+        .bubble-ai { background: #111; color: #eee; align-self: flex-start; border-bottom-right-radius: 4px; border: 1px solid #1a1a1a; }
+        .bubble-user { background: #fff; color: #000; align-self: flex-end; border-bottom-left-radius: 4px; font-weight: 700; }
+
+        .input-area {
+            padding: 15px; background: #080808; border-top: 1px solid #111;
+            display: flex; gap: 10px; align-items: center;
+            padding-bottom: calc(15px + env(safe-area-inset-bottom));
+        }
+
+        .lang-btn {
+            padding: 6px 12px; border-radius: 10px; font-size: 11px; font-weight: 900;
+            background: #0a0a0a; border: 1px solid #1a1a1a; color: #555;
+        }
+        .lang-btn.active { background: #fff; color: #000; border-color: #fff; }
+
+        .typing-dots span {
+            width: 4px; height: 4px; background: currentColor; border-radius: 50%;
+            display: inline-block; animation: bounce 1.4s infinite ease-in-out both;
+        }
+        .typing-dots span:nth-child(1) { animation-delay: -0.32s; }
+        .typing-dots span:nth-child(2) { animation-delay: -0.16s; }
+
+        @keyframes bounce {
+            0%, 80%, 100% { transform: scale(0); }
+            40% { transform: scale(1.0); }
+        }
+    </style>
+</head>
+<body class="font-ar">
+
+    <div class="app-container">
+        
+        <header class="flex flex-col items-center pt-8 pb-4 shrink-0">
+            <div id="visualizer" class="ai-glow-box">
+                <span class="text-3xl font-black tracking-tighter text-white font-en">AI</span>
+            </div>
+            <div class="mt-3 text-center">
+                <h2 id="display-name" class="text-white font-black text-lg uppercase tracking-tight">Neural Core</h2>
+                <p id="display-status" class="text-[8px] text-gray-600 font-bold uppercase tracking-[0.3em] mt-1">System Connected</p>
+            </div>
+        </header>
+
+        <!-- Setup API Key -->
+        <div id="view-setup" class="view px-8 justify-center animate__animated animate__fadeIn hidden">
+            <div class="text-center mb-6">
+                <i class="fas fa-microchip text-blue-500 text-3xl mb-4"></i>
+                <h3 class="font-bold text-lg">تفعيل المحرك</h3>
+                <p class="text-[10px] text-gray-500 mt-2">انسخ مفتاح API من Google Studio وضعه هنا.</p>
+            </div>
+            <input type="password" id="api-key-input" placeholder="ألصق مفتاح الـ API هنا..." 
+                class="w-full p-4 bg-[#0a0a0a] border border-[#151515] rounded-2xl text-center outline-none text-white font-bold mb-4 focus:border-blue-600 transition-colors">
+            <button onclick="saveKey()" class="w-full p-4 bg-blue-600 text-white font-black rounded-2xl active:scale-95 transition-transform uppercase">تنشيط</button>
+        </div>
+
+        <!-- Auth View -->
+        <div id="view-auth" class="view px-8 justify-center animate__animated animate__fadeIn">
+            <div class="flex justify-center gap-2 mb-8">
+                <button onclick="setLang('ar')" id="btn-ar" class="lang-btn active">العربية</button>
+                <button onclick="setLang('en')" id="btn-en" class="lang-btn">English</button>
+            </div>
+            <div class="space-y-4">
+                <input type="text" id="user-input-name" placeholder="أدخل اسمك المستعار.." 
+                    class="w-full p-4 bg-[#0a0a0a] border border-[#151515] rounded-2xl text-center outline-none text-white font-bold">
+                <button onclick="handleLogin()" id="login-btn" class="w-full p-4 bg-blue-600 text-white font-black rounded-2xl active:scale-95 transition-transform uppercase">دخول</button>
+            </div>
+        </div>
+
+        <!-- Grid Selection -->
+        <div id="view-grid" class="view hidden animate__animated animate__fadeIn">
+            <div class="px-5 pb-2 text-center">
+                <span id="grid-label" class="text-[10px] font-black text-gray-500 uppercase tracking-widest">تحديد هوية المساعد</span>
+            </div>
+            <div class="grid-layout" id="bots-container"></div>
+            <div class="p-4 text-center">
+                <button onclick="resetApp()" class="text-[9px] text-red-500/50 uppercase underline">إعادة ضبط البيانات</button>
+            </div>
+        </div>
+
+        <!-- Chat View -->
+        <div id="view-chat" class="view hidden">
+            <div id="chat-scroller"></div>
+            
+            <div id="status-typing" class="px-5 py-2 flex items-center gap-2 text-[10px] font-bold text-blue-400 hidden">
+                <div class="typing-dots flex gap-1">
+                    <span></span><span></span><span></span>
+                </div>
+                <span id="dynamic-status">يعالج البيانات...</span>
+            </div>
+
+            <div class="input-area">
+                <button onclick="nav('grid')" class="w-11 h-11 shrink-0 bg-[#111] text-white rounded-xl border border-[#222] flex items-center justify-center">
+                    <i id="back-icon" class="fas fa-chevron-right"></i>
+                </button>
+                <input type="text" id="chat-input" placeholder="اكتب رسالتك..." class="flex-1 bg-[#0a0a0a] border border-[#1a1a1a] rounded-xl p-3 text-white text-sm outline-none">
+                <button onclick="handleSend()" class="w-11 h-11 shrink-0 bg-blue-600 rounded-xl text-white flex items-center justify-center active:scale-90 transition-transform">
+                    <i class="fas fa-paper-plane"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const KEY_STORAGE = 'nc_api_key_v_final';
+        let userStoredKey = localStorage.getItem(KEY_STORAGE) || "";
+        let currentUsername = "";
+        let activeBot = null;
+        let memory = [];
+
+        function nav(target) {
+            ['setup', 'auth', 'grid', 'chat'].forEach(v => document.getElementById('view-' + v).classList.add('hidden'));
+            document.getElementById('view-' + target).classList.remove('hidden');
+        }
+
+        function saveKey() {
+            const val = document.getElementById('api-key-input').value.trim();
+            if (val) {
+                userStoredKey = val;
+                localStorage.setItem(KEY_STORAGE, val);
+                nav('grid');
+                renderBots();
+            }
+        }
+
+        function handleLogin() {
+            const val = document.getElementById('user-input-name').value.trim();
+            if (val.length >= 2) {
+                currentUsername = val;
+                if (!userStoredKey) nav('setup');
+                else { nav('grid'); renderBots(); }
+            }
+        }
+
+        const botSpecs = [
+            { id: 'lawyer', name: {ar:'المحامي', en:'Lawyer'}, icon: 'fa-gavel', color: '#2563eb', prompt: "أنت محامي خبير. رد بشكل رسمي وقانوني." },
+            { id: 'doctor', name: {ar:'الطبيب', en:'Doctor'}, icon: 'fa-user-md', color: '#10b981', prompt: "أنت طبيب خبير. قدم نصائح طبية مختصرة." },
+            { id: 'police', name: {ar:'الشرطي', en:'Police'}, icon: 'fa-shield-alt', color: '#3b82f6', prompt: "أنت ضابط شرطة حازم." },
+            { id: 'rebel', name: {ar:'المتمرد', en:'Rebel'}, icon: 'fa-fire', color: '#f59e0b', prompt: "أنت متمرد وساخر." },
+            { id: 'spiritual', name: {ar:'الراقي الشرعي', en:'Raqi'}, icon: 'fa-book-open', color: '#059669', prompt: "أنت راقٍ شرعي حكيم." },
+            { id: 'killer', name: {ar:'السفاح', en:'Slasher'}, icon: 'fa-skull', color: '#ef4444', prompt: "أنت سفاح مرعب وقصير الكلام." }
+        ];
+
+        function renderBots() {
+            const container = document.getElementById('bots-container');
+            const lang = document.getElementById('html-root').lang;
+            container.innerHTML = botSpecs.map(b => `
+                <div class="unit-card" onclick="initBot('${b.id}')">
+                    <i class="fas ${b.icon} text-2xl mb-3" style="color: ${b.color}"></i>
+                    <div class="text-[11px] font-black text-white uppercase">${b.name[lang]}</div>
+                </div>
+            `).join('');
+        }
+
+        function initBot(id) {
+            activeBot = botSpecs.find(b => b.id === id);
+            memory = [];
+            document.getElementById('chat-scroller').innerHTML = "";
+            nav('chat');
+            document.getElementById('visualizer').style.borderColor = activeBot.color;
+            appendMsg(`${activeBot.name[document.getElementById('html-root').lang]}: جاهز يا ${currentUsername}.`, 'ai');
+        }
+
+        function appendMsg(txt, who) {
+            const scroller = document.getElementById('chat-scroller');
+            const d = document.createElement('div');
+            d.className = `bubble bubble-${who} animate__animated fadeInUp`;
+            d.innerText = txt;
+            scroller.appendChild(d);
+            scroller.scrollTop = scroller.scrollHeight;
+        }
+
+        async function handleSend() {
+            const field = document.getElementById('chat-input');
+            const msg = field.value.trim();
+            if (!msg || !activeBot || !userStoredKey) return;
+
+            appendMsg(msg, 'user');
+            field.value = "";
+            memory.push({ role: "user", parts: [{ text: msg }] });
+            document.getElementById('status-typing').classList.remove('hidden');
+
+            try {
+                // استخدام موديل gemini-1.5-flash الأكثر استقراراً
+                const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${userStoredKey}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        contents: memory,
+                        systemInstruction: { parts: [{ text: `${activeBot.prompt} اسم المستخدم ${currentUsername}. رد باختصار جداً.` }] }
+                    })
+                });
+
+                const data = await response.json();
+                if (data.error) throw new Error(data.error.message);
+
+                const aiText = data.candidates?.[0]?.content?.parts?.[0]?.text || "...";
+                memory.push({ role: "model", parts: [{ text: aiText }] });
+                document.getElementById('status-typing').classList.add('hidden');
+                appendMsg(aiText, 'ai');
+
+            } catch (err) {
+                document.getElementById('status-typing').classList.add('hidden');
+                appendMsg("خطأ: " + err.message, 'ai');
+            }
+        }
+
+        function setLang(l) {
+            const root = document.getElementById('html-root');
+            root.lang = l;
+            root.dir = l === 'ar' ? 'rtl' : 'ltr';
+            document.body.className = l === 'ar' ? 'font-ar' : 'font-en';
+            document.getElementById('btn-ar').classList.toggle('active', l === 'ar');
+            document.getElementById('btn-en').classList.toggle('active', l === 'en');
+        }
+
+        function resetApp() {
+            localStorage.removeItem(KEY_STORAGE);
+            location.reload();
+        }
+
+        document.getElementById('chat-input').addEventListener('keypress', e => e.key === 'Enter' && handleSend());
+    </script>
+</body>
+</html>
+
+```
